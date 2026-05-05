@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Invoice | RMK Groups</title>
+    <!-- Same fonts as admin -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="admin.css">
+    <style>
+        body {
+            background-color: var(--bg-soft);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            min-height: 100vh;
+        }
+
+        .invoice-container {
+            background: white;
+            width: 100%;
+            max-width: 800px;
+            padding: 3rem;
+            box-shadow: var(--shadow-xl);
+            border-radius: 8px;
+            margin-bottom: 2rem;
+        }
+
+        .actions-bar {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+        }
+
+        @media print {
+            body {
+                padding: 0;
+                background: white;
+            }
+
+            .invoice-container {
+                box-shadow: none;
+                margin: 0;
+                width: 100%;
+                max-width: none;
+            }
+
+            .actions-bar,
+            .admin-footer {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="actions-bar">
+        <button onclick="window.close()" class="btn btn-secondary">
+            <i class="fas fa-times"></i> Close
+        </button>
+        <div>
+            <button onclick="window.print()" class="btn btn-primary">
+                <i class="fas fa-print"></i> Print Invoice
+            </button>
+        </div>
+    </div>
+
+    <div class="invoice-container" id="printableInvoice">
+        <!-- Template from admin-billing.html but always visible -->
+        <div class="print-header">
+            <div class="print-logo-section">
+                <div class="admin-logo" style="margin-bottom: 1rem;">
+                    <i class="fas fa-building"></i>
+                    <span class="logo-text">RMK<span>Groups</span></span>
+                </div>
+                <h1>RMK Groups</h1>
+                <p>123, Ariyalur Main Road</p>
+                <p>Perambalur, Tamil Nadu</p>
+                <p>Phone: +91 99520 68848</p>
+                <p>Customer Care: 8248838593</p>
+                <p>Email: rmkgroups1987@gmail.com</p>
+            </div>
+            <div class="print-invoice-details">
+                <h2 class="document-title" id="pDocTitle">TAX INVOICE</h2>
+                <div class="detail-row">
+                    <span>Invoice No:</span>
+                    <strong id="pInvNumber"></strong>
+                </div>
+                <div class="detail-row">
+                    <span>Date:</span>
+                    <strong id="pInvDate"></strong>
+                </div>
+                <div class="detail-row">
+                    <span>Due Date:</span>
+                    <strong id="pInvDueDate"></strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="print-bill-to">
+            <h3>Bill To:</h3>
+            <p id="pCustomerName" style="font-weight: 700; font-size: 1.1rem;"></p>
+            <p id="pCustomerAddress"></p>
+            <div id="pCustomerGstContainer" style="display:none; font-size: 0.9rem; margin-top: 5px;">
+                <strong>GSTIN: </strong><span id="pCustomerGst"></span>
+            </div>
+        </div>
+
+        <table class="print-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Product Description</th>
+                    <th style="text-align: right;">Qty</th>
+                    <th style="text-align: right;">Rate</th>
+                    <th style="text-align: right;">Amount</th>
+                </tr>
+            </thead>
+            <tbody id="pProductRows">
+                <!-- Rows injected via JS -->
+            </tbody>
+        </table>
+
+        <div class="print-totals">
+            <div class="total-row">
+                <span>Subtotal (Taxable Value):</span>
+                <span id="pSubtotal"></span>
+            </div>
+            <div id="pTaxSplitRows">
+                <!-- Will be populated -->
+            </div>
+            <div class="total-row grand-total">
+                <span>Grand Total:</span>
+                <span id="pTotal"></span>
+            </div>
+        </div>
+
+        <div class="print-footer">
+            <div class="terms">
+                <strong>Terms & Conditions:</strong>
+                <p id="pTerms">Payment due within 15 days. Interest @18% pa will be charged on delayed payments.</p>
+            </div>
+            <div class="signature">
+                <div class="sign-line">Authorized Signatory</div>
+                <p>RMK Groups</p>
+            </div>
+        </div>
+
+        <div class="print-center-footer">
+            <p>Customer Care: 8248838593</p>
+            <p>Thank you for your business!</p>
+        </div>
+    </div>
+
+    <footer class="admin-footer"
+        style="margin-top: auto; padding: 2rem; opacity: 0.6; font-size: 0.7rem; text-align: center;">
+        Developed by Guna Arts It Solutions
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Retrieve data from session storage (populated by admin.js when "View" is clicked)
+            const invoiceData = JSON.parse(sessionStorage.getItem('view_invoice_data'));
+
+            if (!invoiceData) {
+                alert('No invoice data found.');
+                return;
+            }
+
+            // Populate fields
+            document.getElementById('pInvNumber').textContent = invoiceData.invNumber || 'N/A';
+            document.getElementById('pInvDate').textContent = invoiceData.invDate || 'N/A';
+            document.getElementById('pInvDueDate').textContent = invoiceData.invDueDate || 'N/A';
+            document.getElementById('pCustomerName').textContent = invoiceData.customerName || 'N/A';
+            document.getElementById('pCustomerAddress').textContent = invoiceData.customerAddress || 'N/A';
+            
+            const pCustomerGstContainer = document.getElementById('pCustomerGstContainer');
+            const pCustomerGst = document.getElementById('pCustomerGst');
+            if (invoiceData.customerGst && invoiceData.customerGst !== 'N/A' && invoiceData.customerGst.trim() !== '') {
+                pCustomerGst.textContent = invoiceData.customerGst;
+                pCustomerGstContainer.style.display = 'block';
+            } else {
+                pCustomerGstContainer.style.display = 'none';
+            }
+
+            document.getElementById('pSubtotal').textContent = invoiceData.subtotal;
+            document.getElementById('pTotal').textContent = invoiceData.total;
+            document.getElementById('pTerms').textContent = invoiceData.notes || 'Payment due within 15 days.';
+
+            // Products
+            const productBody = document.getElementById('pProductRows');
+            invoiceData.products.forEach((p, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${p.description}</td>
+                    <td style="text-align: right;">${p.qty}</td>
+                    <td style="text-align: right;">₹${p.rate}</td>
+                    <td style="text-align: right;">₹${p.amount}</td>
+                `;
+                productBody.appendChild(tr);
+            });
+
+            // Tax Split
+            const taxContainer = document.getElementById('pTaxSplitRows');
+            if (invoiceData.taxType === 'intra') {
+                taxContainer.innerHTML = `
+                    <div class="total-row">
+                        <span>CGST:</span>
+                        <span>${invoiceData.cgst}</span>
+                    </div>
+                    <div class="total-row">
+                        <span>SGST:</span>
+                        <span>${invoiceData.sgst}</span>
+                    </div>
+                `;
+            } else {
+                taxContainer.innerHTML = `
+                    <div class="total-row">
+                        <span>IGST:</span>
+                        <span>${invoiceData.igst}</span>
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+
+</html>
